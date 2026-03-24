@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Beautiful Rounded Task Board</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Modern, crisp sans-serif font mimicking Wise */
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+        body { font-family: 'Inter', sans-serif; -webkit-font-smoothing: antialiased; }
+        
+        /* Hidden scrollbar for a cleaner floating UI, but still scrollable */
+        ::-webkit-scrollbar { width: 0px; height: 8px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background-color: #cbd5e1; border-radius: 999px; }
+        
+        /* Dragging UX */
+        .dragging { 
+            opacity: 0.5; 
+            transform: scale(0.95) rotate(2deg);
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+        }
+        
+        /* Dropzone highlight */
+        .drag-over {
+            background-color: #e2e8f0 !important;
+            border: 2px dashed #9FE870 !important;
+        }
+
+        /* Smooth transitions */
+        .card-transition { transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1); }
+    </style>
+</head>
+<body class="bg-[#F2F5F7] h-screen w-screen overflow-hidden text-[#163300]">
+
+    <div class="h-full flex flex-col bg-[#F2F5F7] pb-6">
+        
+        <header class="bg-white mx-6 mt-6 mb-4 px-8 py-5 flex justify-between items-center rounded-full shadow-sm z-10 border border-gray-100/50 flex-shrink-0">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 bg-[#9FE870] rounded-full flex items-center justify-center shadow-inner">
+                    <svg class="w-5 h-5 text-[#163300]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"></path></svg>
+                </div>
+                <div>
+                    <h1 class="text-xl font-extrabold tracking-tight text-[#163300]">Task Board</h1>
+                    <p class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest mt-0.5">30-Day Auto Save</p>
+                </div>
+            </div>
+            <div class="flex gap-3">
+                <button onclick="openModal()" class="px-6 py-3 bg-[#9FE870] hover:bg-[#8ade5b] text-[#163300] text-sm font-extrabold rounded-full transition-all shadow-sm shadow-[#9FE870]/30 hover:shadow-[#9FE870]/50 focus:ring-4 focus:ring-[#9FE870]/30">
+                    + Add Card
+                </button>
+            </div>
+        </header>
+
+        <main id="board-container" class="flex-1 flex overflow-x-auto px-6 gap-6 items-start">
+            
+            <div class="w-[340px] flex-shrink-0 flex flex-col max-h-full bg-white/60 border border-gray-200/60 rounded-[2rem] p-2 transition-all duration-200" id="col-P0">
+                <div class="bg-white rounded-[1.5rem] p-4 mb-2 shadow-sm flex justify-between items-center border border-gray-100">
+                    <h2 class="font-bold text-[#163300] flex items-center gap-2 text-sm">
+                        <span class="w-3 h-3 rounded-full bg-red-500 shadow-inner"></span> P0 Critical
+                    </h2>
+                    <span id="count-P0" class="text-xs font-bold bg-gray-50 text-gray-600 px-3 py-1 rounded-full border border-gray-100">0</span>
+                </div>
+                <div class="flex-1 overflow-y-auto p-2 space-y-3 min-h-[200px]" id="P0"></div>
+            </div>
+
+            <div class="w-[340px] flex-shrink-0 flex flex-col max-h-full bg-white/60 border border-gray-200/60 rounded-[2rem] p-2 transition-all duration-200" id="col-P1">
+                <div class="bg-white rounded-[1.5rem] p-4 mb-2 shadow-sm flex justify-between items-center border border-gray-100">
+                    <h2 class="font-bold text-[#163300] flex items-center gap-2 text-sm">
+                        <span class="w-3 h-3 rounded-full bg-orange-500 shadow-inner"></span> P1 High
+                    </h2>
+                    <span id="count-P1" class="text-xs font-bold bg-gray-50 text-gray-600 px-3 py-1 rounded-full border border-gray-100">0</span>
+                </div>
+                <div class="flex-1 overflow-y-auto p-2 space-y-3 min-h-[200px]" id="P1"></div>
+            </div>
+
+            <div class="w-[340px] flex-shrink-0 flex flex-col max-h-full bg-white/60 border border-gray-200/60 rounded-[2rem] p-2 transition-all duration-200" id="col-P2">
+                <div class="bg-white rounded-[1.5rem] p-4 mb-2 shadow-sm flex justify-between items-center border border-gray-100">
+                    <h2 class="font-bold text-[#163300] flex items-center gap-2 text-sm">
+                        <span class="w-3 h-3 rounded-full bg-blue-500 shadow-inner"></span> P2 Normal
+                    </h2>
+                    <span id="count-P2" class="text-xs font-bold bg-gray-50 text-gray-600 px-3 py-1 rounded-full border border-gray-100">0</span>
+                </div>
+                <div class="flex-1 overflow-y-auto p-2 space-y-3 min-h-[200px]" id="P2"></div>
+            </div>
+
+            <div class="w-[340px] flex-shrink-0 flex flex-col max-h-full bg-white/60 border border-gray-200/60 rounded-[2rem] p-2 transition-all duration-200" id="col-P3">
+                <div class="bg-white rounded-[1.5rem] p-4 mb-2 shadow-sm flex justify-between items-center border border-gray-100">
+                    <h2 class="font-bold text-[#163300] flex items-center gap-2 text-sm">
+                        <span class="w-3 h-3 rounded-full bg-gray-400 shadow-inner"></span> P3 Low
+                    </h2>
+                    <span id="count-P3" class="text-xs font-bold bg-gray-50 text-gray-600 px-3 py-1 rounded-full border border-gray-100">0</span>
+                </div>
+                <div class="flex-1 overflow-y-auto p-2 space-y-3 min-h-[200px]" id="P3"></div>
+            </div>
+
+        </main>
+    </div>
+
+    <div id="cardModal" class="hidden fixed inset-0 bg-[#163300]/40 backdrop-blur-sm z-50 flex justify-center items-center p-4">
+        <div class="bg-white w-full max-w-md p-8 rounded-[2rem] shadow-2xl scale-95 transition-transform duration-300 ease-out" id="modalContent">
+            <div class="flex justify-between items-center mb-6">
+                <h3 class="text-2xl font-extrabold text-[#163300]">Create Task</h3>
+                <button onclick="closeModal()" class="w-8 h-8 flex items-center justify-center bg-gray-50 hover:bg-gray-200 text-gray-600 rounded-full transition-colors">
+                    ✕
+                </button>
+            </div>
+            
+            <form id="cardForm" class="space-y-4">
+                <div>
+                    <label class="block text-sm font-bold text-[#163300] mb-2 pl-1">Title *</label>
+                    <input type="text" id="taskTitle" required class="w-full px-5 py-3.5 bg-gray-50 border border-gray-200 rounded-2xl focus:outline-none focus:ring-4 focus:ring-[#9FE870]/30 focus:border-[#9FE870] focus:bg-white transition-all placeholder-gray-400 font-medium" placeholder="What needs to be done?">
+                </div>
+                <div>
+                    <label class="block text-sm font-bold text-[#163300] mb-2 pl-1">Priority</label>
+                    <select id="taskPriority" class="w-full px-5 py-3.5 bg-gray-50 border border-gray-200 rounded-2xl focus:outline-none focus:ring-4 focus:ring-[#9FE870]/30 focus:border-[#9FE870] focus:bg-white transition-all font-medium appearance-none">
+                        <option value="P0">P0 - Critical</option>
+                        <option value="P1">P1 - High</option>
+                        <option value="P2" selected>P2 - Normal</option>
+                        <option value="P3">P3 - Low</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-bold text-[#163300] mb-2 pl-1">Description</label>
+                    <textarea id="taskDesc" rows="2" class="w-full px-5 py-3.5 bg-gray-50 border border-gray-200 rounded-2xl focus:outline-none focus:ring-4 focus:ring-[#9FE870]/30 focus:border-[#9FE870] focus:bg-white transition-all placeholder-gray-400 font-medium resize-none" placeholder="Add some details..."></textarea>
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-bold text-[#163300] mb-2 pl-1">Cover Image</label>
+                        <input type="url" id="taskImage" placeholder="https://..." class="w-full px-5 py-3.5 bg-gray-50 border border-gray-200 rounded-2xl focus:outline-none focus:ring-4 focus:ring-[#9FE870]/30 focus:border-[#9FE870] focus:bg-white transition-all text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-bold text-[#163300] mb-2 pl-1">Resource Link</label>
+                        <input type="url" id="taskLink" placeholder="https://..." class="w-full px-5 py-3.5 bg-gray-50 border border-gray-200 rounded-2xl focus:outline-none focus:ring-4 focus:ring-[#9FE870]/30 focus:border-[#9FE870] focus:bg-white transition-all text-sm">
+                    </div>
+                </div>
+                
+                <div class="flex justify-end gap-3 mt-8 pt-6 border-t border-gray-100">
+                    <button type="button" onclick="closeModal()" class="px-6 py-3.5 text-gray-600 hover:bg-gray-100 font-bold rounded-full transition-colors">Cancel</button>
+                    <button type="submit" class="px-8 py-3.5 bg-[#9FE870] hover:bg-[#8ade5b] text-[#163300] font-extrabold rounded-full transition-all shadow-sm shadow-[#9FE870]/30 hover:shadow-md hover:shadow-[#9FE870]/40 focus:ring-4 focus:ring-[#9FE870]/30">Add Task</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        const EXPIRY_DAYS = 30;
+        const STORAGE_KEY = 'rounded_kanban_data';
+        const TIMESTAMP_KEY = 'rounded_kanban_timestamp';
+        const INIT_KEY = 'rounded_kanban_initialized';
+
+        let tasks = [];
+
+        function init() {
+            checkStorageExpiry();
+            loadTasks();
+            setupDropZones();
+            
+            if (tasks.length === 0 && !localStorage.getItem(INIT_KEY)) {
+                createExampleTask();
+                localStorage.setItem(INIT_KEY, 'true');
+            } else {
+                renderBoard();
+            }
+        }
+
+        // --- Data Management & Persistence ---
+        function checkStorageExpiry() {
+            const savedTimestamp = localStorage.getItem(TIMESTAMP_KEY);
+            if (savedTimestamp) {
+                const now = new Date().getTime();
+                const diffTime = Math.abs(now - savedTimestamp);
+                const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24)); 
+                if (diffDays > EXPIRY_DAYS) {
+                    localStorage.removeItem(STORAGE_KEY);
+                    localStorage.removeItem(TIMESTAMP_KEY);
+                }
+            }
+        }
+
+        function loadTasks() {
+            const stored = localStorage.getItem(STORAGE_KEY);
+            tasks = stored ? JSON.parse(stored) : [];
+        }
+
+        function saveTasks() {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
+            localStorage.setItem(TIMESTAMP_KEY, new Date().getTime());
+        }
+
+        function createExampleTask() {
+            tasks = [{
+                id: 'task_' + Date.now(),
+                title: 'Review new design system',
+                priority: 'P2',
+                desc: 'Ensure all components follow the beautifully rounded style guidelines.',
+                image: 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?q=80&w=2000&auto=format&fit=crop',
+                link: 'https://wise.com/',
+                createdAt: new Date().getTime()
+            }];
+            saveTasks();
+            renderBoard();
+        }
+
+        // --- Rendering ---
+        function renderBoard() {
+            const priorities = ['P0', 'P1', 'P2', 'P3'];
+            priorities.forEach(p => {
+                const container = document.getElementById(p);
+                const countBadge = document.getElementById(`count-${p}`);
+                container.innerHTML = ''; 
+                
+                const colTasks = tasks.filter(t => t.priority === p);
+                countBadge.innerText = colTasks.length;
+
+                colTasks.forEach(task => {
+                    container.appendChild(createCardElement(task));
+                });
+            });
+        }
+
+        function createCardElement(task) {
+            const el = document.createElement('div');
+            el.className = 'bg-white p-5 rounded-2xl border border-gray-100/80 shadow-[0_2px_8px_-4px_rgba(0,0,0,0.05)] cursor-grab active:cursor-grabbing hover:shadow-[0_8px_16px_-6px_rgba(0,0,0,0.1)] hover:border-gray-200 card-transition group relative select-none';
+            el.draggable = true;
+            el.id = task.id;
+
+            el.addEventListener('dragstart', dragStart);
+            el.addEventListener('dragend', dragEnd);
+
+            let innerHTML = '';
+            
+            innerHTML += `<button onclick="deleteTask('${task.id}')" class="absolute top-3 right-3 opacity-0 group-hover:opacity-100 bg-white/90 backdrop-blur text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-full w-7 h-7 flex items-center justify-center transition-all z-10 shadow-sm border border-gray-100" title="Delete">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+            </button>`;
+
+            if (task.image) {
+                innerHTML += `<div class="mb-4 overflow-hidden rounded-xl bg-gray-50 border border-gray-100">
+                                <img src="${task.image}" alt="Cover" class="w-full h-36 object-cover pointer-events-none" onerror="this.parentElement.style.display='none'">
+                              </div>`;
+            }
+
+            innerHTML += `<h4 class="font-bold text-[#163300] text-base mb-1.5 pr-6 leading-tight">${task.title}</h4>`;
+
+            if (task.desc) {
+                innerHTML += `<p class="text-sm text-gray-500 line-clamp-3 leading-relaxed mb-1">${task.desc}</p>`;
+            }
+
+            if (task.link) {
+                innerHTML += `
+                    <div class="mt-4 pt-4 border-t border-gray-50">
+                        <a href="${task.link}" target="_blank" class="inline-flex items-center gap-1.5 text-xs font-bold text-[#163300] bg-gray-50 hover:bg-gray-100 px-3 py-1.5 rounded-full transition-colors border border-gray-200/50">
+                            <svg class="w-3.5 h-3.5 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"></path></svg>
+                            Resource Link
+                        </a>
+                    </div>
+                `;
+            }
+
+            el.innerHTML = innerHTML;
+            return el;
+        }
+
+        // --- Drag and Drop Logic ---
+        function dragStart(e) {
+            e.dataTransfer.setData('text/plain', e.target.id);
+            setTimeout(() => e.target.classList.add('dragging'), 0);
+        }
+
+        function dragEnd(e) {
+            e.target.classList.remove('dragging');
+            document.querySelectorAll('div[id^="col-P"]').forEach(col => col.classList.remove('drag-over'));
+        }
+
+        function setupDropZones() {
+            const columns = document.querySelectorAll('div[id^="P"]');
+            columns.forEach(col => {
+                const parentWrapper = document.getElementById(`col-${col.id}`);
+                
+                col.addEventListener('dragover', e => {
+                    e.preventDefault();
+                    parentWrapper.classList.add('drag-over');
+                });
+                
+                col.addEventListener('dragleave', e => {
+                    if (!e.currentTarget.contains(e.relatedTarget)) {
+                        parentWrapper.classList.remove('drag-over');
+                    }
+                });
+
+                col.addEventListener('drop', e => {
+                    e.preventDefault();
+                    parentWrapper.classList.remove('drag-over');
+                    
+                    const id = e.dataTransfer.getData('text/plain');
+                    const newPriority = col.id;
+                    
+                    const taskIndex = tasks.findIndex(t => t.id === id);
+                    if (taskIndex > -1 && tasks[taskIndex].priority !== newPriority) {
+                        tasks[taskIndex].priority = newPriority;
+                        saveTasks();
+                        renderBoard();
+                    }
+                });
+            });
+        }
+
+        // --- Modal ---
+        const modal = document.getElementById('cardModal');
+        const modalContent = document.getElementById('modalContent');
+        const form = document.getElementById('cardForm');
+
+        function openModal() {
+            modal.classList.remove('hidden');
+            setTimeout(() => modalContent.classList.remove('scale-95', 'opacity-0'), 10);
+            document.getElementById('taskTitle').focus();
+        }
+
+        function closeModal() {
+            modalContent.classList.add('scale-95', 'opacity-0');
+            setTimeout(() => {
+                modal.classList.add('hidden');
+                form.reset();
+            }, 300);
+        }
+
+        modal.addEventListener('click', (e) => {
+            if (e.target === modal) closeModal();
+        });
+
+        form.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const newTask = {
+                id: 'task_' + Date.now() + Math.random().toString(36).substr(2, 5),
+                title: document.getElementById('taskTitle').value,
+                priority: document.getElementById('taskPriority').value,
+                desc: document.getElementById('taskDesc').value,
+                image: document.getElementById('taskImage').value,
+                link: document.getElementById('taskLink').value,
+                createdAt: new Date().getTime()
+            };
+
+            tasks.push(newTask);
+            saveTasks();
+            renderBoard();
+            closeModal();
+        });
+
+        function deleteTask(id) {
+            tasks = tasks.filter(t => t.id !== id);
+            saveTasks();
+            renderBoard();
+        }
+
+        init();
+    </script>
+</body>
+</html>
